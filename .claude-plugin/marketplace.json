@@ -1,0 +1,18 @@
+{
+  "name": "charlie-harness-marketplace",
+  "owner": {
+    "name": "Toby Lee",
+    "email": "tobyilee@gmail.com"
+  },
+  "metadata": {
+    "description": "Marketplace for charlie-harness — the workflow-native meta-harness builder."
+  },
+  "plugins": [
+    {
+      "name": "charlie-harness",
+      "source": "./",
+      "description": "워크플로우 네이티브 메타 하네스 빌더. 도메인 요청을 받아 에이전트·스킬·결정적 Workflow 스크립트·JSON Schema 계약·SSOT manifest를 생성한다.",
+      "version": "0.1.0"
+    }
+  ]
+}

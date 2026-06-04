@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://charlie-harness.dev/schemas/finding.schema.json",
+  "title": "Finding",
+  "description": "리뷰/QA 발견 1건. 워크플로우의 verify 스테이지가 agent({schema: Finding})로 반환하는 검증된 객체. v1의 '경계면 교차 비교' 산문 권고를 구조화된 발견 레코드로 코드화한다(L6 해소).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["file", "title", "severity", "evidence"],
+  "properties": {
+    "file": {
+      "type": "string",
+      "minLength": 1,
+      "description": "발견이 위치한 파일 경로(절대 또는 프로젝트 상대)."
+    },
+    "line": {
+      "type": "number",
+      "minimum": 0,
+      "description": "발견 라인 번호(선택). 파일 전역/위치 불명 시 생략."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "발견 요약 제목(한 줄)."
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["critical", "major", "minor", "nit"],
+      "description": "심각도. critical/major는 빌드 게이트(throw 대상), minor/nit는 log()로 surface."
+    },
+    "evidence": {
+      "type": "string",
+      "minLength": 1,
+      "description": "발견을 뒷받침하는 구체 근거(코드 스니펫·shape diff·재현 단서). 추측 금지, 증거 우선."
+    },
+    "fix": {
+      "type": "string",
+      "minLength": 1,
+      "description": "권장 수정안. 적용 가능한 구체적 변경 서술."
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://charlie-harness.dev/schemas/agent-def.schema.json",
+  "title": "AgentDef",
+  "description": "생성되는 에이전트 정의 파일(.claude/agents/{name}.md)의 frontmatter + 필수 섹션 계약. v1의 '에이전트(누가)/스킬(어떻게) 분리' 원칙을 계승하며, 정의 파일 없는 prompt 직접 주입을 금지한다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "required_sections"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "에이전트 식별자(kebab-case). 파일명·manifest 등록 키와 일치."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "에이전트 역할 설명(frontmatter). 누가·무엇을 책임지는지."
+    },
+    "model": {
+      "type": "string",
+      "enum": ["haiku", "sonnet", "opus"],
+      "description": "역할별 모델 티어. 생략 시 워크플로우 agent({model})로 호출 시점에 주입. 블랭킷 opus 금지."
+    },
+    "agent_type": {
+      "type": "string",
+      "description": "빌트인 타입(general-purpose/Explore/Plan) 또는 커스텀 타입. 워크플로우 agentType 인자와 매칭."
+    },
+    "required_sections": {
+      "type": "array",
+      "minItems": 1,
+      "description": "에이전트 .md 본문에 반드시 존재해야 하는 섹션 제목 목록. 정적 검증이 섹션 존재를 강제한다.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": [
+        "핵심 역할",
+        "작업 원칙",
+        "입력/출력 프로토콜",
+        "에러 핸들링",
+        "이전 산출물 재호출 지침"
+      ]
+    }
+  }
+}

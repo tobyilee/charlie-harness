@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "claim.schema.json",
+  "title": "Claim",
+  "description": "synthesizer가 생산한 단일 인용 주장. synthesizer → fact-checker 경계 계약. fact-checker는 이를 적대적으로 검증한다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "statement", "sourceUrls", "confidence"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "주장 식별자(예: c1). verdict.claimId와 매칭."
+    },
+    "statement": {
+      "type": "string",
+      "description": "반증 가능하도록 구체적인 사실 주장 한 문장."
+    },
+    "sourceUrls": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "이 주장을 지지하는 소스 URL(들). source.url과 연결. 빈 배열 금지 — 인용 없는 주장 불허."
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["high", "medium", "low"],
+      "description": "근거 강도. 단일 low-credibility 소스뿐이면 low."
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "source.schema.json",
+  "title": "Source",
+  "description": "researcher가 수집한 단일 소스. researcher → synthesizer/fact-checker 경계 계약.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["url", "title", "excerpt", "credibility"],
+  "properties": {
+    "url": {
+      "type": "string",
+      "description": "소스 원문 URL. 출처 귀속의 1차 키."
+    },
+    "title": {
+      "type": "string",
+      "description": "소스 제목."
+    },
+    "publisher": {
+      "type": "string",
+      "description": "게시 주체(도메인·기관·저자). 미상이면 빈 문자열."
+    },
+    "excerpt": {
+      "type": "string",
+      "description": "질의 관련 발췌. 페이월 등으로 추출 불가 시 빈 문자열 허용."
+    },
+    "credibility": {
+      "type": "string",
+      "enum": ["high", "medium", "low"],
+      "description": "도메인 권위·최신성·교차등장 휴리스틱. 추측이면 low."
+    },
+    "publishedHint": {
+      "type": "string",
+      "description": "추정 게시 시점(자유서술, 미상이면 빈 문자열). now()/Date 금지 — 소스 본문에서 추출."
+    }
+  }
+}

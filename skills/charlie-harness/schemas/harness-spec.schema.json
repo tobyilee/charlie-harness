@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://charlie-harness.dev/schemas/harness-spec.schema.json",
+  "title": "HarnessSpec",
+  "description": "빌드 입력(도메인 분석 결과). charlie-harness 빌드 워크플로우의 phase('Analyze') 산출물이며, 후속 Design/Generate 단계의 계약이다. 도메인을 roles/data_flow/execution_pattern으로 분해하고 역할별 model_tier를 강제한다(블랭킷 opus 폐기, L3 해소).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["domain", "roles", "execution_pattern"],
+  "properties": {
+    "domain": {
+      "type": "string",
+      "minLength": 1,
+      "description": "하네스가 다루는 도메인/프로젝트 이름. 생성되는 워크플로우/스킬/manifest의 네임스페이스가 된다."
+    },
+    "summary": {
+      "type": "string",
+      "description": "도메인 분해 한 줄 요약(자유서술). 스키마 과적합 방지를 위해 구조에만 검증을 건다."
+    },
+    "roles": {
+      "type": "array",
+      "minItems": 1,
+      "description": "전문 에이전트 역할 목록. 각 역할은 에이전트 정의 파일과 워크플로우 agentType 참조의 단일 진실 원천이다.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "responsibility", "model_tier", "agent_type"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "역할 식별자(kebab-case). .claude/agents/{name}.md 파일명과 일치."
+          },
+          "responsibility": {
+            "type": "string",
+            "minLength": 1,
+            "description": "이 역할이 책임지는 작업(누가 무엇을). 스킬(어떻게)과 분리."
+          },
+          "model_tier": {
+            "type": "string",
+            "enum": ["haiku", "sonnet", "opus"],
+            "description": "역할별 모델 티어. 수집/추출/포맷=haiku·sonnet, 합성/검증/설계=opus. 블랭킷 opus 금지."
+          },
+          "agent_type": {
+            "type": "string",
+            "minLength": 1,
+            "description": "워크플로우 agent({agentType})가 참조할 에이전트 타입(빌트인 general-purpose/Explore/Plan 또는 커스텀 정의명)."
+          }
+        }
+      }
+    },
+    "data_flow": {
+      "type": "string",
+      "minLength": 1,
+      "description": "역할 간 데이터 흐름 서술. 어떤 산출물이 어느 역할에서 어느 역할로 전달되는지. 경계는 schemas_needed의 스키마로 강제된다."
+    },
+    "execution_pattern": {
+      "type": "string",
+      "enum": ["fanout", "pipeline", "producer-verifier", "supervisor", "hierarchical", "expert-pool"],
+      "description": "선택된 워크플로우 관용구. pipeline 기본, parallel 배리어는 cross-item 의존일 때만. v1 6개 팀 패턴 → v2 워크플로우 매핑."
+    },
+    "schemas_needed": {
+      "type": "array",
+      "description": "이 하네스가 생성/요구하는 cross-agent 산출물 스키마 이름 목록. agent({schema}) 강제의 대상.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

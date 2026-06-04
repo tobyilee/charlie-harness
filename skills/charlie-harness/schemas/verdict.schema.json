@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://charlie-harness.dev/schemas/verdict.schema.json",
+  "title": "Verdict",
+  "description": "적대적 검증 판정 1건. producer-verifier/judge-panel 워크플로우에서 회의론자 에이전트가 agent({schema: Verdict})로 반환. 생성물의 주장(claim)을 다수결 refute로 검증하여 '그럴듯하지만 틀린' 산출물의 생존율을 낮춘다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["claim", "refuted", "confidence", "reason"],
+  "properties": {
+    "claim": {
+      "type": "string",
+      "minLength": 1,
+      "description": "검증 대상 주장. 생성물이 참이라 가정하는 명제."
+    },
+    "refuted": {
+      "type": "boolean",
+      "description": "true면 주장이 반박됨(거짓/근거 부족). false면 주장이 검증을 통과. 다수결 집계의 단위."
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "판정 신뢰도(0~1). 다수결 가중치 및 임계값 게이팅에 사용."
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "판정 근거. refuted=true면 반박 증거, false면 검증 통과 사유. 추측 아닌 증거 기반."
+    }
+  }
+}

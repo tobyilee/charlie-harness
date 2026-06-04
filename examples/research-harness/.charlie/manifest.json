@@ -1,0 +1,74 @@
+{
+  "$schema": "https://charlie-harness.dev/manifest.schema.json",
+  "name": "research-harness",
+  "version": "1.0.0",
+  "domain": "deep-research",
+  "description": "딥 리서치 하네스 — fan-out 수집 → opus 합성 → perspective-diverse 적대적 fact-check → 인용 보고서. v2 워크플로우 네이티브.",
+  "createdWith": "charlie-harness@2",
+  "executionPattern": "fanout-collect + producer-verifier",
+  "agents": [
+    {
+      "name": "researcher",
+      "file": ".claude/agents/researcher.md",
+      "agentType": "researcher",
+      "role": "collection",
+      "model": "haiku",
+      "outputSchema": "source.schema.json"
+    },
+    {
+      "name": "synthesizer",
+      "file": ".claude/agents/synthesizer.md",
+      "agentType": "synthesizer",
+      "role": "synthesis",
+      "model": "opus",
+      "outputSchema": "claim.schema.json"
+    },
+    {
+      "name": "fact-checker",
+      "file": ".claude/agents/fact-checker.md",
+      "agentType": "fact-checker",
+      "role": "verification",
+      "model": "opus",
+      "outputSchema": null
+    }
+  ],
+  "triggerSkill": {
+    "name": "research-harness",
+    "file": ".claude/skills/research-harness/SKILL.md",
+    "invokes": { "name": "research" }
+  },
+  "workflows": [
+    {
+      "name": "research",
+      "file": ".claude/workflows/research.js",
+      "phases": ["Collect", "Synthesize", "Verify"],
+      "args": {
+        "topic": "string (required)",
+        "breadth": "number (default 5)",
+        "maxSourcesPerQuery": "number (default 6)"
+      },
+      "returns": "cited report { topic, report, claims, verdicts, refutedCount }",
+      "usesAgentTypes": ["researcher", "synthesizer", "fact-checker"]
+    }
+  ],
+  "schemas": [
+    {
+      "name": "source.schema.json",
+      "file": ".charlie/schemas/source.schema.json",
+      "contract": "researcher → synthesizer/fact-checker",
+      "producedBy": "researcher"
+    },
+    {
+      "name": "claim.schema.json",
+      "file": ".charlie/schemas/claim.schema.json",
+      "contract": "synthesizer → fact-checker",
+      "producedBy": "synthesizer"
+    }
+  ],
+  "verification": {
+    "adversarial": true,
+    "pattern": "majority-refute panel — claim마다 3개 고정 perspective(권위/최신성/일반화) 스켑틱이 병렬 검증, 3인 중 >=2 refuted면 해당 claim을 refuted로 확정(research.js SKEPTICS 패널, 내부 parallel 배리어로 다수결 집계)",
+    "decision": "claim별 3 verdict 중 refuted >= 2 (& > total/2) → refuted (다수결). 단일 관점 refute로는 확정하지 않음. refutedCount = 다수결 refuted claim 수.",
+    "surfacedVia": "log() — refutedCount, lowConf(평균 confidence<0.4), dedup drop, budget cap, collect failures, panel skeptic failures"
+  }
+}

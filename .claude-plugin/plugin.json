@@ -1,0 +1,12 @@
+{
+  "name": "charlie-harness",
+  "version": "0.1.0",
+  "description": "워크플로우 네이티브 메타 하네스 — 도메인을 위한 에이전트 팀·스킬·결정적 JavaScript Workflow 오케스트레이터(agent/pipeline/parallel/schema/budget/resume)를 한 번에 생성하는 빌더. v1 프로즈 하네스의 재개발판.",
+  "author": {
+    "name": "Toby Lee",
+    "email": "tobyilee@gmail.com"
+  },
+  "skills": [
+    "./skills/charlie-harness"
+  ]
+}
