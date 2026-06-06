@@ -267,7 +267,7 @@ function cap(items, reserve, label) {
 // =============================================================================
 phase('Audit');
 
-const audit = agent(
+const audit = await agent(
   `${projectRoot}의 기존 하네스 현황을 스캔하라. 도메인='${domain}'.
    읽을 대상:
      - ${projectRoot}/.charlie/manifest.json (SSOT 레지스트리; 없으면 manifest_present=false)
@@ -297,7 +297,7 @@ log(`[Audit] mode=${audit.mode} agents=${audit.existing_agents.length} skills=${
 // =============================================================================
 phase('Analyze');
 
-const spec = agent(
+const spec = await agent(
   `도메인 '${domain}'을 워크플로우 네이티브 하네스 스펙으로 분해하라.
    빌드 모드='${audit.mode}'. 기존 에이전트=${JSON.stringify(audit.existing_agents)}
    (extend/maintain 이면 기존과 중복되는 role 은 제안하지 말고 재사용을 가정).
@@ -331,7 +331,7 @@ if (opusRoles.length === spec.roles.length) {
 phase('Design');
 
 // 3-1. 후보 N개 생성 (설계 = opus). 인덱스 기반 변형으로 후보를 분기(랜덤 금지).
-const candidates = agent(
+const candidates = await agent(
   `harness-spec 에 맞는 워크플로우 아키텍처 후보를 정확히 ${candidateCount}개 제시하라.
    spec=${JSON.stringify({ pattern: spec.execution_pattern, roles: spec.roles.map((r) => r.name) })}.
    각 후보는 서로 다른 관용구를 탐색하라(예: pipeline-default vs fanout-barrier vs
@@ -366,7 +366,7 @@ const judgeIndices = cap(
   spec.roles.length + estSchemaCount + 4,
   'judge-panel'
 );
-const panelScores = parallel(
+const panelScores = (await parallel(
   judgeIndices.map((j) => () =>
     agent(
       `너는 회의론자 심사위원 #${j}. 렌즈: ${PANEL_LENSES[j % PANEL_LENSES.length]}.
@@ -384,7 +384,7 @@ const panelScores = parallel(
       }
     )
   )
-).filter(Boolean); // 실패 심사위원은 null → 제거
+)).filter(Boolean); // 실패 심사위원은 null → 제거
 
 if (panelScores.length === 0) {
   throw new Error('[Design] judge-panel 전원 실패 — 아키텍처를 선택할 수 없음(큰 소리 실패).');
@@ -449,7 +449,7 @@ const schemaNames = [...new Set((spec.data_flow.edges || []).map((e) => e.schema
 //      stage 콜백 시그니처: (prevResult, originalItem, index).
 //      동적 fan-out → budget.total 가드(나머지 단계 몫 reserve 예약).
 const rolesToBuild = cap(spec.roles, schemaNames.length + 3 /*wf+skill+manifest*/, 'gen-agents');
-const agentDefs = pipeline(
+const agentDefs = await pipeline(
   rolesToBuild,
   (_prev, role, index) =>
     agent(
@@ -465,7 +465,7 @@ const agentDefs = pipeline(
 );
 
 // 4-2. {domain}.js 오케스트레이터 — 이것이 crown-jewel 의 산출물. 설계=opus.
-const workflowJs = agent(
+const workflowJs = await agent(
   `'${domain}' 도메인의 결정적 워크플로우 ${domain}.js 를 작성하라.
    선택된 패턴=${chosen.pattern}. 컨텍스트=${genContext}.
    강제 규약(반드시 준수):
@@ -486,7 +486,7 @@ const workflowJs = agent(
 // 4-3. data_flow.edges 의 schema_name 들 → JSON Schema 파일. 추출/포맷 → sonnet.
 //      동적 fan-out → budget.total 가드(에이전트 생성분 + 단일 산출물 3건 reserve).
 const schemasToBuild = cap(schemaNames, rolesToBuild.length + 3, 'gen-schemas');
-const schemaArtifacts = pipeline(
+const schemaArtifacts = await pipeline(
   schemasToBuild,
   (_prev, schemaName, index) =>
     agent(
@@ -499,7 +499,7 @@ const schemaArtifacts = pipeline(
 );
 
 // 4-4. 얇은 트리거 스킬 — 키워드 자동발동 불가(R2) 완화. 저작=sonnet.
-const triggerSkill = agent(
+const triggerSkill = await agent(
   `'${domain}-harness' 트리거 스킬 SKILL.md 를 작성하라(얇게). 경로:
    ${projectRoot}/.claude/skills/${domain}-harness/SKILL.md.
    본문 최소화: "이 도메인 요청이면 Workflow({name:'${domain}'})를 호출하라" 지시 +
@@ -510,7 +510,7 @@ const triggerSkill = agent(
 
 // 4-5. manifest.json (SSOT) + CLAUDE.md 포인터 초안. 추출/포맷 → sonnet.
 //      buildId(args 주입, 벽시계 아님)를 change-ledger 타임스탬프로 사용.
-const manifestArtifact = agent(
+const manifestArtifact = await agent(
   `${projectRoot}/.charlie/manifest.json 을 작성하라(SSOT 레지스트리).
    등록: agents=${JSON.stringify(spec.roles.map((r) => r.name))},
          skills=['${domain}-harness'], workflows=['${domain}'],
@@ -553,7 +553,7 @@ if (toVerify.length < generated.length) {
   log(`[Verify] WARN: 예산 캡으로 ${generated.length - toVerify.length}개 산출물 미검증(드롭 명시).`);
 }
 
-const verifyResults = pipeline(
+const verifyResults = await pipeline(
   toVerify,
   // 5-1. static-check: 규약 룰 기계 검증. 추출/판정 경량 → haiku.
   (_prev, artifact, index) =>
@@ -571,8 +571,8 @@ const verifyResults = pipeline(
   // 5-2. 적대적 review: 회의론자가 "이 산출물은 규약을 지킨다"는 주장을 refute 시도.
   //      검증 = opus(perspective-diverse single adversary; 비용/효익 균형). prev=static-check 전달.
   //      반환은 { verdict, staticCheck } 결합 — static-check findings 가 버려지지 않게 함께 운반.
-  (staticCheck, artifact, index) => {
-    const verdict = agent(
+  async (staticCheck, artifact, index) => {
+    const verdict = await agent(
       `너는 적대적 검증자. 산출물 path=${artifact.path} 의 주장 "규약을 완전히 준수한다"를
        refute 시도하라. 정적 검증 결과=${JSON.stringify(staticCheck)} 를 참고하되 맹신 말고
        독립 반박하라(static-check 가 놓친 위반을 찾으면 가산점).
@@ -626,7 +626,7 @@ if (refuted.length > 0) {
 // =============================================================================
 phase('Register');
 
-const registration = agent(
+const registration = await agent(
   `최종 등록을 수행하라(SSOT 갱신).
    1) ${projectRoot}/.charlie/manifest.json 에 검증 통과 산출물을 기록(반박 ${refuted.length}건은
       'pending_fix' 로 표시, 통과분만 'registered'). 기존 등록분과 병합(중복 제거, drift 해소).

@@ -243,8 +243,10 @@ phase('Verify')
 //   pipeline 스테이지 콜백 인자: (prevResult, originalItem, index).
 const results = await pipeline(
   items,
-  // 스테이지 1(첫 스테이지): prev 없음 → 콜백 인자는 (originalItem, index).
-  (item, index) => produceOnce(item, index, 0, null),
+  // 스테이지 1(첫 스테이지): 콜백 시그니처는 모든 스테이지 공통 (prevResult, originalItem, index).
+  //   첫 스테이지의 prevResult=원본 item. 가운데 originalItem 자리를 받지 않으면(2-인자)
+  //   index 자리에 item 객체가 바인딩돼 라벨/프롬프트 인덱스가 깨진다 → 3-인자로 받는다.
+  (item, _originalItem, index) => produceOnce(item, index, 0, null),
   // 스테이지 2: 적대적 검증 + 재생성 루프. 시그니처 (prevResult, originalItem, index).
   //   prevResult=첫 산출물, originalItem=원본 항목, index=항목 인덱스(드롭/오인 바인딩 방지).
   (produced, item, index) => verifyAdversarially(produced, item, index),
